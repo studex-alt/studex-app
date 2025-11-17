@@ -1,0 +1,436 @@
+```txt
+# file: student-internships-app/README.md
+# Student Internships App (Monorepo: frontend + backend)
+# Ejecuta:
+# 1) cd backend && npm install && npm run dev
+# 2) cd ../frontend && npm install && npm run dev
+# Backend en http://localhost:4000, Frontend en http://localhost:5173
+
+# file: student-internships-app/backend/package.json
+{
+  "name": "internships-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only index.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.6.3"
+  }
+}
+
+# file: student-internships-app/backend/tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Node",
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true
+  }
+}
+
+# file: student-internships-app/backend/index.ts
+import express from "express";
+import cors from "cors";
+import companies from "./data/companies.js";
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get("/api/companies", (_req, res) => {
+  res.json(companies);
+});
+
+app.get("/api/companies/:id", (req, res) => {
+  const company = companies.find(c => c.id === req.params.id);
+  if (!company) return res.status(404).json({ error: "Company not found" });
+  res.json(company);
+});
+
+const PORT = 4000;
+app.listen(PORT, () => {
+  console.log(`Backend running on http://localhost:${PORT}`);
+});
+
+# file: student-internships-app/backend/data/companies.ts
+export type Internship = {
+  title: string;
+  duration: string;
+  modality: "Remoto" | "Híbrido" | "Presencial";
+  requirements: string[];
+};
+
+export type Company = {
+  id: string;
+  name: string;
+  industry: string;
+  location: string;
+  description: string;
+  verified: boolean;
+  averageRating: number;
+  totalReviews: number;
+  avgResponseTime: string;
+  internships: Internship[];
+};
+
+const companies: Company[] = [
+  {
+    id: "1",
+    name: "Tech Corp",
+    industry: "Tecnología",
+    location: "Madrid, España",
+    description: "Empresa líder en desarrollo de software y soluciones SaaS.",
+    verified: true,
+    averageRating: 4.5,
+    totalReviews: 28,
+    avgResponseTime: "2 días",
+    internships: [
+      {
+        title: "Prácticas en Desarrollo Web",
+        duration: "3 meses",
+        modality: "Híbrido",
+        requirements: ["JavaScript", "React", "Git", "Inglés B2"]
+      },
+      {
+        title: "Prácticas en Data Science",
+        duration: "6 meses",
+        modality: "Remoto",
+        requirements: ["Python", "SQL", "Machine Learning", "Pandas"]
+      }
+    ]
+  },
+  {
+    id: "2",
+    name: "Consultoría Global",
+    industry: "Consultoría",
+    location: "Barcelona, España",
+    description: "Consultoría estratégica con presencia internacional.",
+    verified: true,
+    averageRating: 4.2,
+    totalReviews: 35,
+    avgResponseTime: "3 días",
+    internships: [
+      {
+        title: "Prácticas en Estrategia Empresarial",
+        duration: "4 meses",
+        modality: "Presencial",
+        requirements: ["Excel", "PowerPoint", "Análisis de datos", "Inglés C1"]
+      }
+    ]
+  },
+  {
+    id: "3",
+    name: "StartupHub",
+    industry: "Startups / Tecnología",
+    location: "Valencia, España",
+    description: "Ecosistema de startups innovadoras con aprendizaje acelerado.",
+    verified: true,
+    averageRating: 4.8,
+    totalReviews: 42,
+    avgResponseTime: "1 día",
+    internships: [
+      {
+        title: "Prácticas Fullstack en Startup",
+        duration: "3-6 meses",
+        modality: "Híbrido",
+        requirements: ["TypeScript", "Node.js", "React", "Pruebas E2E"]
+      },
+      {
+        title: "Growth & Data Intern",
+        duration: "3 meses",
+        modality: "Remoto",
+        requirements: ["SQL", "Product Analytics", "Experimentación A/B"]
+      }
+    ]
+  }
+];
+
+export default companies;
+
+# file: student-internships-app/backend/data/companies.js
+// Compilado simple para ejecutar sin build (si ts-node-dev exigiera .js import)
+import companiesTs from "./companies.ts";
+export default companiesTs;
+
+# file: student-internships-app/frontend/package.json
+{
+  "name": "internships-frontend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.56.2",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "wouter": "^2.11.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.8"
+  }
+}
+
+# file: student-internships-app/frontend/index.html
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>App de Prácticas Universitarias</title>
+    <style>
+      :root { --bg:#f7f7fb; --card:#fff; --border:#e5e7eb; --text:#111827; --muted:#6b7280; --primary:#2563eb; }
+      body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu; background:var(--bg); color:var(--text); }
+      .container { max-width: 1120px; margin: 0 auto; padding: 24px; }
+      .grid { display:grid; gap:16px; }
+      @media(min-width:1024px){ .grid-cols-2{ grid-template-columns: 1fr 1fr; } }
+      .border { border:1px solid var(--border); }
+      .rounded { border-radius: 12px; }
+      .shadow { box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+      .card { background:var(--card); }
+      .badge { background:#eef2ff; color:#1e40af; padding:4px 8px; border-radius:8px; font-size:12px; }
+      .btn { padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#fff; cursor:pointer; }
+      .btn.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+      .muted { color:var(--muted); }
+      .skeleton { background: linear-gradient(90deg, #eee 25%, #ddd 37%, #eee 63%); background-size: 400% 100%; animation: shimmer 1.4s infinite; }
+      @keyframes shimmer { 0%{background-position:100% 0} 100%{background-position:-100% 0} }
+      .list { list-style:none; padding:0; margin:0; }
+      .list li { border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px; }
+      .header { display:flex; align-items:center; justify-content:space-between; }
+      .row { display:flex; align-items:center; gap:8px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+# file: student-internships-app/frontend/src/main.tsx
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const queryClient = new QueryClient();
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
+  </React.StrictMode>
+);
+
+# file: student-internships-app/frontend/src/App.tsx
+import { Route, Switch } from "wouter";
+import CompaniesPage from "./pages/CompaniesPage";
+import CompanyDetailPage from "./pages/CompanyDetailPage";
+
+export default function App() {
+  return (
+    <div className="container">
+      <Switch>
+        <Route path="/" component={CompaniesPage} />
+        <Route path="/companies/:id" component={CompanyDetailPage} />
+        <Route>404 - Página no encontrada</Route>
+      </Switch>
+    </div>
+  );
+}
+
+# file: student-internships-app/frontend/src/pages/CompaniesPage.tsx
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { MapPin, Briefcase } from "lucide-react";
+
+type Internship = {
+  title: string;
+  duration: string;
+  modality: string;
+  requirements: string[];
+};
+
+type Company = {
+  id: string;
+  name: string;
+  industry: string;
+  location: string;
+  description: string;
+  verified: boolean;
+  averageRating: number;
+  totalReviews: number;
+  avgResponseTime: string;
+  internships: Internship[];
+};
+
+export default function CompaniesPage() {
+  const { data: companies = [], isLoading } = useQuery<Company[]>({
+    queryKey: ["/api/companies"],
+    queryFn: async () => {
+      const res = await fetch("http://localhost:4000/api/companies");
+      return res.json();
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div>
+        <div className="skeleton" style="height:40px; width:240px; margin-bottom:8px;"></div>
+        <div className="skeleton" style="height:20px; width:360px;"></div>
+        <div className="grid grid-cols-2" style="margin-top:16px;">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="card border rounded shadow" style="height:160px;"></div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>Empresas con Prácticas</h1>
+      <p className="muted" style={{ marginBottom: 16 }}>Descubre prácticas verificadas con valoraciones reales de estudiantes.</p>
+
+      <div className="grid grid-cols-2">
+        {companies.map((company) => (
+          <div key={company.id} className="card border rounded shadow" style={{ padding: 16 }}>
+            <div className="header" style={{ marginBottom: 8 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 600 }}>{company.name}</h2>
+              {company.verified && <span className="badge">✓ Verificada</span>}
+            </div>
+            <p className="muted" style={{ marginBottom: 8 }}>{company.industry}</p>
+            <div className="row muted" style={{ marginBottom: 8 }}>
+              <MapPin size={14} /> <span>{company.location}</span>
+            </div>
+            <p style={{ marginBottom: 12 }}>{company.description}</p>
+
+            <h3 style={{ fontWeight: 600, marginBottom: 8 }}>Prácticas disponibles</h3>
+            <ul className="list">
+              {company.internships.map((internship, idx) => (
+                <li key={idx}>
+                  <div className="row">
+                    <Briefcase size={16} color="var(--primary)" />
+                    <span style={{ fontWeight: 600 }}>{internship.title}</span>
+                  </div>
+                  <p className="muted" style={{ fontSize: 12 }}>
+                    {internship.duration} · {internship.modality}
+                  </p>
+                  <p style={{ fontSize: 12 }}>Requisitos: {internship.requirements.join(", ")}</p>
+                </li>
+              ))}
+            </ul>
+
+            <div className="row" style={{ marginTop: 12 }}>
+              <Link href={`/companies/${company.id}`}>
+                <a className="btn primary">Ver Perfil</a>
+              </Link>
+              <button className="btn" style={{ marginLeft: 8 }}>Aplicar</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+# file: student-internships-app/frontend/src/pages/CompanyDetailPage.tsx
+import { useEffect, useState } from "react";
+import { useRoute } from "wouter";
+import { MapPin, Star, TrendingUp } from "lucide-react";
+
+type Internship = {
+  title: string;
+  duration: string;
+  modality: string;
+  requirements: string[];
+};
+
+type Company = {
+  id: string;
+  name: string;
+  industry: string;
+  location: string;
+  description: string;
+  verified: boolean;
+  averageRating: number;
+  totalReviews: number;
+  avgResponseTime: string;
+  internships: Internship[];
+};
+
+export default function CompanyDetailPage() {
+  const [, params] = useRoute("/companies/:id");
+  const [company, setCompany] = useState<Company | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      const res = await fetch(`http://localhost:4000/api/companies/${params?.id}`);
+      if (res.ok) setCompany(await res.json());
+      setLoading(false);
+    };
+    load();
+  }, [params?.id]);
+
+  if (loading) return <div className="skeleton" style="height:30px; width:200px;"></div>;
+  if (!company) return <div>Empresa no encontrada.</div>;
+
+  return (
+    <div>
+      <div className="card border rounded shadow" style={{ padding: 16, marginBottom: 16 }}>
+        <div className="header" style={{ marginBottom: 8 }}>
+          <h1 style={{ fontSize: 24, fontWeight: 700 }}>{company.name}</h1>
+          {company.verified && <span className="badge">✓ Verificada</span>}
+        </div>
+        <p className="muted" style={{ marginBottom: 8 }}>{company.industry}</p>
+        <div className="row muted" style={{ marginBottom: 8 }}>
+          <MapPin size={14} /> <span>{company.location}</span>
+        </div>
+        <p style={{ marginBottom: 12 }}>{company.description}</p>
+
+        <div className="row" style={{ gap: 16 }}>
+          <div className="row">
+            <Star size={16} color="#f59e0b" />
+            <strong>{company.averageRating.toFixed(1)}</strong>
+            <span className="muted">({company.totalReviews} valoraciones)</span>
+          </div>
+          <div className="row">
+            <TrendingUp size={16} color="var(--primary)" />
+            <span className="muted">Tiempo de respuesta: {company.avgResponseTime}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="card border rounded shadow" style={{ padding: 16 }}>
+        <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>Prácticas</h2>
+        <ul className="list">
+          {company.internships.map((i, idx) => (
+            <li key={idx}>
+              <strong>{i.title}</strong>
+              <p className="muted" style={{ fontSize: 12 }}>{i.duration} · {i.modality}</p>
+              <p style={{ fontSize: 12 }}>Requisitos: {i.requirements.join(", ")}</p>
+              <div className="row" style={{ marginTop: 8 }}>
+                <button className="btn primary">Aplicar</button>
+                <button className="btn" style={{ marginLeft: 8 }}>Guardar</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+```
+
